@@ -578,7 +578,7 @@ h2 { font-size: clamp(30px, 4.6vw, 60px); }
         </label>
         <button class="btn btn-solid form-btn" type="submit" data-en="Send the request">ابعت الطلب</button>
         <p class="form-note" id="form-note" role="status" hidden
-           data-en="Design sample: this form is not connected to anything, so nothing was sent and no data was saved.">نموذج تصميم: الفورم مش مربوط بأي نظام، فالطلب مبيتبعتش ولا بيتسجل أي بيانات.</p>
+           data-en="Design sample: the button opens WhatsApp with what you wrote here; you send it yourself.">نموذج تصميم: الزرار بيفتح واتساب برسالة فيها اللي كتبته، وإنت اللي بتبعتها.</p>
       </form>
     </div>
   </section>
@@ -711,6 +711,84 @@ h2 { font-size: clamp(30px, 4.6vw, 60px); }
     }
 })();
 
+</script>
+
+
+<script>
+/* ==========================================================
+   واتساب — رقم واحد للصفحة كلها، في السطر اللي تحت وبس.
+   غيّره هنا، وكل أزرار الصفحة (الفورم وأزرار الوحدات) تتحوّل عليه.
+   ========================================================== */
+var WA_NUMBER = "201003320215";
+
+(function () {
+  var num = String(WA_NUMBER).replace(/\D/g, "");
+  var labels = {"name": ["الاسم", "Name"], "phone": ["الموبايل", "Mobile"], "service": ["الخدمة", "Service"], "day": ["اليوم", "Day"], "matter": ["نوع الموضوع", "Type of matter"], "piece": ["القطعة", "The piece"], "engraving": ["النقش", "Engraving"], "plan": ["الخطة", "The plan"], "time": ["الساعة", "Time"], "people": ["عدد الأفراد", "People"], "note": ["ملاحظة", "Note"], "type": ["المكان", "Place"], "area": ["المساحة", "Area"], "unit": ["الوحدة", "Unit"], "msg": ["ملاحظات", "Notes"]};
+  var opener = {ar: "حابب أحجز موعد في عيادة بَياض — من صفحة النموذج", en: "I would like to book at Bayad dental clinic — from the design sample page"};
+  var unitBrand = "مِفتاح", unitBrandEn = "Meftah";
+
+  function isEn() { return document.documentElement.lang === "en"; }
+  function clean(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function send(msg) {
+    if (!num) return false;
+    window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    return true;
+  }
+  function showNote(el, text) {
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = false; el.removeAttribute("hidden");
+    if (el.classList) el.classList.add("on");
+  }
+
+  /* 1) the form: same fields, but the request goes to WhatsApp */
+  var f = document.querySelector("form");
+  if (f) {
+    var fnote = document.getElementById("form-note") || document.getElementById("ok");
+    f.addEventListener("submit", function (e) {
+      var en = isEn();
+      var nm = f.querySelector('[name="name"]') || document.getElementById("q-name") || f.querySelector('input[type="text"]');
+      var ph = f.querySelector('[name="phone"]') || document.getElementById("q-tel") || f.querySelector('input[type="tel"]');
+      var name = nm ? clean(nm.value) : "", telRaw = ph ? clean(ph.value) : "";
+      if (!name || telRaw.replace(/\D/g, "").length < 10) return;   /* the page shows its own error */
+      e.preventDefault(); e.stopImmediatePropagation();
+      var lines = [en ? opener.en : opener.ar];
+      lines.push((en ? "Name: " : "الاسم: ") + name);
+      lines.push((en ? "Mobile: " : "الموبايل: ") + telRaw);
+      [].slice.call(f.querySelectorAll("input,select,textarea")).forEach(function (el) {
+        if (el === nm || el === ph) return;
+        var v = clean(el.options ? el.options[el.selectedIndex].text : el.value);
+        if (!v) return;
+        var k = el.getAttribute("name") || (el.id || "").replace(/^q-/, "");
+        var lb = labels[k];
+        lines.push((en ? (lb ? lb[1] : k) : (lb ? lb[0] : k)) + ": " + v);
+      });
+      if (send(lines.join("\n"))) {
+        showNote(fnote, en
+          ? "WhatsApp is open with this written out. Send it from your side and the reply comes there."
+          : "واتساب فتح والرسالة مكتوبة. ابعتها من عندك والرد هيجيلك هناك.");
+      }
+    }, true);
+  }
+
+  /* 2) one button per unit (real-estate) */
+  [].slice.call(document.querySelectorAll(".wa")).forEach(function (a) {
+    a.addEventListener("click", function (ev) {
+      if (!num) return;
+      var u = a.closest(".unit"); if (!u) return;
+      ev.preventDefault();
+      var en = isEn();
+      var no = clean((u.querySelector(".no") || {}).textContent);
+      var title = clean((u.querySelector("h3") || {}).textContent);
+      var where = clean((u.querySelector(".where") || {}).textContent);
+      var price = clean((u.querySelector(".money b") || {}).textContent);
+      var msg = en
+        ? "Hello, about unit " + no + " — " + title + ", " + where + ", listed at " + price + ". From the design sample page of " + unitBrandEn + "."
+        : "السلام عليكم، بخصوص الوحدة " + no + " — " + title + "، " + where + "، السعر المكتوب " + price + ". من صفحة نموذج " + unitBrand + ".";
+      send(msg);
+    });
+  });
+})();
 </script>
 </body>
 </html>
